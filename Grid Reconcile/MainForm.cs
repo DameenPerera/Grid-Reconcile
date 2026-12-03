@@ -1,5 +1,6 @@
 using Grid_Reconcile.Models;
 using System.ComponentModel;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Grid_Reconcile
 {
@@ -134,79 +135,435 @@ namespace Grid_Reconcile
                 list.Add(summary);
             }
 
-            foreach (var instruction in instructionRows)
+            var instructionByRefno = new Dictionary<string, List<InstructionRow>>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var insturction in instructionRows)
             {
-                string key = instruction.RefNo.Trim();
-                List<SummaryRow>? matches = new List<SummaryRow>();
-                if (!string.IsNullOrEmpty(key))
-                    summaryByRefno.TryGetValue(key, out matches);
+                string key = insturction.RefNo.Trim();
+                if (string.IsNullOrEmpty(key)) continue;
 
-                if (matches == null || matches.Count == 0)
+                if (!instructionByRefno.TryGetValue(key, out var list))
                 {
-                    ReconcileResults result = new ReconcileResults
-                    {
-                        SheetName = instruction.SheetName,
-                        RowNumber = instruction.RowNumber,
-                        EmailDate = instruction.EmailDate,
-                        RefNo = instruction.RefNo,
-                        CustomerOrGlNarration = instruction.CustomerOrGlNarration,
-                        Amount = instruction.Amount,
-                        PaymentMethod = instruction.PaymentMethod,
-                        BankRealizedDate = instruction.BankRealizedDate,
-                        DepositedBank = instruction.DepositedBank,
-                        SummeryRowNumber = 0,
-                        EnteredBlockType = "",
-                        EnteredTxnNo = "",
-                        EnteredRefNo = "",
-                        EnteredAccName = "",
-                        EnteredAccAmount = 0,
-                        EnteredNarration = "",
-                        EnteredUserName = "",
-                        Error = "Receipt not found"
-                    };
-                    reconcileResults?.Add(result);
-                    continue;
+                    list = new List<InstructionRow>();
+                    instructionByRefno[key] = list;
                 }
+                list.Add(insturction);
+            }
 
-                foreach (var summary in matches)
+            foreach (var instuctionWithKey in instructionByRefno)
+            {
+                List<InstructionRow> instutionOneByOne = new List<InstructionRow>();
+                instutionOneByOne = instuctionWithKey.Value;
+
+                if (instutionOneByOne == null || instutionOneByOne.Count == 0)
+                    continue;
+
+                if (instutionOneByOne.Count > 1)
                 {
-                    string error = "";
+                    List<InstructionRow> instrutionWithSameRefNo = new List<InstructionRow>();
+                    instrutionWithSameRefNo.AddRange(instutionOneByOne);
+                    List<SummaryRow>? summaryWithSameRefNo = new List<SummaryRow>();
+                    foreach (var instruction in instrutionWithSameRefNo)
+                    {
+                        if (!string.IsNullOrEmpty(instruction.RefNo))
+                            summaryByRefno.TryGetValue(instruction.RefNo, out summaryWithSameRefNo);
+                    }
+                    if (summaryWithSameRefNo == null || summaryWithSameRefNo.Count == 0)
+                    {
+                        foreach (var instruction in instrutionWithSameRefNo)
+                        {
+                            ReconcileResults result = new ReconcileResults
+                            {
+                                SheetName = instruction.SheetName,
+                                RowNumber = instruction.RowNumber,
+                                EmailDate = instruction.EmailDate,
+                                RefNo = instruction.RefNo,
+                                CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                                Amount = instruction.Amount,
+                                PaymentMethod = instruction.PaymentMethod,
+                                BankRealizedDate = instruction.BankRealizedDate,
+                                DepositedBank = instruction.DepositedBank,
+                                SummeryRowNumber = 0,
+                                EnteredBlockType = "",
+                                EnteredTxnNo = "",
+                                EnteredRefNo = "",
+                                EnteredAccName = "",
+                                EnteredAccAmount = 0,
+                                EnteredNarration = "",
+                                EnteredUserName = "",
+                                Error = "Receipt not found"
+                            };
+                            reconcileResults?.Add(result);
+                        }
+                    }
+                    else
+                    {
+                        foreach (var instruction in instrutionWithSameRefNo)
+                        {
+                            foreach (var summary in summaryWithSameRefNo)
+                            {
+                                if (instruction.Amount == summary.AccAmount && areBanksMatch(instruction.DepositedBank, summary.AccName))
+                                {
+                                    ReconcileResults result = new ReconcileResults
+                                    {
+                                        SheetName = instruction.SheetName,
+                                        RowNumber = instruction.RowNumber,
+                                        EmailDate = instruction.EmailDate,
+                                        RefNo = instruction.RefNo,
+                                        CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                                        Amount = instruction.Amount,
+                                        PaymentMethod = instruction.PaymentMethod,
+                                        BankRealizedDate = instruction.BankRealizedDate,
+                                        DepositedBank = instruction.DepositedBank,
+                                        SummeryRowNumber = summary.RowNumber,
+                                        EnteredBlockType = summary.BlockType,
+                                        EnteredTxnNo = summary.TxnNo,
+                                        EnteredRefNo = summary.RefNo,
+                                        EnteredAccName = summary.AccName,
+                                        EnteredAccAmount = summary.AccAmount,
+                                        EnteredNarration = summary.Narration,
+                                        EnteredUserName = summary.UserName,
+                                        Error = ""
+                                    };
+                                    reconcileResults?.Add(result);
+                                    summaryWithSameRefNo.Remove(summary);
+                                    instrutionWithSameRefNo.Remove(instruction);
+                                    break;
+                                }
+                            }
+                        }
 
-                    if (instruction.Amount != summary.AccAmount && !areBanksMatch(instruction.DepositedBank, summary.AccName))
-                    {
-                        error = "Amount and Bank are wrong";
+                        if (instrutionWithSameRefNo.Count == summaryWithSameRefNo.Count)
+                        {
+                            for (int x = 0; x < instrutionWithSameRefNo.Count; x++)
+                            {
+                                InstructionRow instruction = instrutionWithSameRefNo[x];
+                                SummaryRow summary = summaryWithSameRefNo[x];
+                                ReconcileResults result = new ReconcileResults
+                                {
+                                    SheetName = instruction.SheetName,
+                                    RowNumber = instruction.RowNumber,
+                                    EmailDate = instruction.EmailDate,
+                                    RefNo = instruction.RefNo,
+                                    CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                                    Amount = instruction.Amount,
+                                    PaymentMethod = instruction.PaymentMethod,
+                                    BankRealizedDate = instruction.BankRealizedDate,
+                                    DepositedBank = instruction.DepositedBank,
+                                    SummeryRowNumber = summary.RowNumber,
+                                    EnteredBlockType = summary.BlockType,
+                                    EnteredTxnNo = summary.TxnNo,
+                                    EnteredRefNo = summary.RefNo,
+                                    EnteredAccName = summary.AccName,
+                                    EnteredAccAmount = summary.AccAmount,
+                                    EnteredNarration = summary.Narration,
+                                    EnteredUserName = summary.UserName,
+                                    Error = "Wrong receipting"
+                                };
+                                reconcileResults?.Add(result);
+                            }
+                        }
+                        else if (instrutionWithSameRefNo.Count > summaryWithSameRefNo.Count)
+                        {
+                            if (summaryWithSameRefNo.Count == 0)
+                            {
+                                foreach (var instruction in instrutionWithSameRefNo)
+                                {
+                                    ReconcileResults result = new ReconcileResults
+                                    {
+                                        SheetName = instruction.SheetName,
+                                        RowNumber = instruction.RowNumber,
+                                        EmailDate = instruction.EmailDate,
+                                        RefNo = instruction.RefNo,
+                                        CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                                        Amount = instruction.Amount,
+                                        PaymentMethod = instruction.PaymentMethod,
+                                        BankRealizedDate = instruction.BankRealizedDate,
+                                        DepositedBank = instruction.DepositedBank,
+                                        SummeryRowNumber = 0,
+                                        EnteredBlockType = "",
+                                        EnteredTxnNo = "",
+                                        EnteredRefNo = "",
+                                        EnteredAccName = "",
+                                        EnteredAccAmount = 0,
+                                        EnteredNarration = "",
+                                        EnteredUserName = "",
+                                        Error = "Receipt not found"
+                                    };
+                                    reconcileResults?.Add(result);
+                                }
+                            }
+                            else
+                            {
+                                for (int x = 0; x < instrutionWithSameRefNo.Count; x++)
+                                {
+                                    InstructionRow instruction = instrutionWithSameRefNo[x];
+                                    try
+                                    {
+                                        SummaryRow summary = summaryWithSameRefNo[x];
+                                        ReconcileResults result = new ReconcileResults
+                                        {
+                                            SheetName = instruction.SheetName,
+                                            RowNumber = instruction.RowNumber,
+                                            EmailDate = instruction.EmailDate,
+                                            RefNo = instruction.RefNo,
+                                            CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                                            Amount = instruction.Amount,
+                                            PaymentMethod = instruction.PaymentMethod,
+                                            BankRealizedDate = instruction.BankRealizedDate,
+                                            DepositedBank = instruction.DepositedBank,
+                                            SummeryRowNumber = summary.RowNumber,
+                                            EnteredBlockType = summary.BlockType,
+                                            EnteredTxnNo = summary.TxnNo,
+                                            EnteredRefNo = summary.RefNo,
+                                            EnteredAccName = summary.AccName,
+                                            EnteredAccAmount = summary.AccAmount,
+                                            EnteredNarration = summary.Narration,
+                                            EnteredUserName = summary.UserName,
+                                            Error = "Wrong receipting"
+                                        };
+                                        reconcileResults?.Add(result);
+                                    }
+                                    catch
+                                    {
+                                        ReconcileResults result = new ReconcileResults
+                                        {
+                                            SheetName = instruction.SheetName,
+                                            RowNumber = instruction.RowNumber,
+                                            EmailDate = instruction.EmailDate,
+                                            RefNo = instruction.RefNo,
+                                            CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                                            Amount = instruction.Amount,
+                                            PaymentMethod = instruction.PaymentMethod,
+                                            BankRealizedDate = instruction.BankRealizedDate,
+                                            DepositedBank = instruction.DepositedBank,
+                                            SummeryRowNumber = 0,
+                                            EnteredBlockType = "",
+                                            EnteredTxnNo = "",
+                                            EnteredRefNo = "",
+                                            EnteredAccName = "",
+                                            EnteredAccAmount = 0,
+                                            EnteredNarration = "",
+                                            EnteredUserName = "",
+                                            Error = "Receipt not found"
+                                        };
+                                        reconcileResults?.Add(result);
+                                    }
+                                }
+                            }
+                        }
+                        else if (instrutionWithSameRefNo.Count < summaryWithSameRefNo.Count)
+                        {
+                            if (instrutionWithSameRefNo.Count == 0)
+                            {
+                                foreach (var summary in summaryWithSameRefNo)
+                                {
+                                    ReconcileResults result = new ReconcileResults
+                                    {
+                                        SheetName = "",
+                                        RowNumber = 0,
+                                        EmailDate = "",
+                                        RefNo = "",
+                                        CustomerOrGlNarration = "",
+                                        Amount = 0,
+                                        PaymentMethod = "",
+                                        BankRealizedDate = null,
+                                        DepositedBank = "",
+                                        SummeryRowNumber = summary.RowNumber,
+                                        EnteredBlockType = summary.BlockType,
+                                        EnteredTxnNo = summary.TxnNo,
+                                        EnteredRefNo = summary.RefNo,
+                                        EnteredAccName = summary.AccName,
+                                        EnteredAccAmount = summary.AccAmount,
+                                        EnteredNarration = summary.Narration,
+                                        EnteredUserName = summary.UserName,
+                                        Error = "Duplicated receipting"
+                                    };
+                                    reconcileResults?.Add(result);
+                                }
+                            }
+                            else
+                            {
+                                for (int x = 0; x < summaryWithSameRefNo.Count; x++)
+                                {
+                                    SummaryRow summary = summaryWithSameRefNo[x];
+                                    try
+                                    {
+                                        InstructionRow instruction = instrutionWithSameRefNo[x];
+                                        ReconcileResults result = new ReconcileResults
+                                        {
+                                            SheetName = instruction.SheetName,
+                                            RowNumber = instruction.RowNumber,
+                                            EmailDate = instruction.EmailDate,
+                                            RefNo = instruction.RefNo,
+                                            CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                                            Amount = instruction.Amount,
+                                            PaymentMethod = instruction.PaymentMethod,
+                                            BankRealizedDate = instruction.BankRealizedDate,
+                                            DepositedBank = instruction.DepositedBank,
+                                            SummeryRowNumber = summary.RowNumber,
+                                            EnteredBlockType = summary.BlockType,
+                                            EnteredTxnNo = summary.TxnNo,
+                                            EnteredRefNo = summary.RefNo,
+                                            EnteredAccName = summary.AccName,
+                                            EnteredAccAmount = summary.AccAmount,
+                                            EnteredNarration = summary.Narration,
+                                            EnteredUserName = summary.UserName,
+                                            Error = "Wrong receipting"
+                                        };
+                                        reconcileResults?.Add(result);
+                                    }
+                                    catch
+                                    {
+                                        ReconcileResults result = new ReconcileResults
+                                        {
+                                            SheetName = "",
+                                            RowNumber = 0,
+                                            EmailDate = "",
+                                            RefNo = "",
+                                            CustomerOrGlNarration = "",
+                                            Amount = 0,
+                                            PaymentMethod = "",
+                                            BankRealizedDate = null,
+                                            DepositedBank = "",
+                                            SummeryRowNumber = summary.RowNumber,
+                                            EnteredBlockType = summary.BlockType,
+                                            EnteredTxnNo = summary.TxnNo,
+                                            EnteredRefNo = summary.RefNo,
+                                            EnteredAccName = summary.AccName,
+                                            EnteredAccAmount = summary.AccAmount,
+                                            EnteredNarration = summary.Narration,
+                                            EnteredUserName = summary.UserName,
+                                            Error = "Duplicated receipting"
+                                        };
+                                        reconcileResults?.Add(result);
+                                    }
+                                }
+                            }
+                        }
                     }
-                    else if (instruction.Amount != summary.AccAmount && areBanksMatch(instruction.DepositedBank, summary.AccName))
-                    {
-                        error = "Amount is wrong";
-                    }
-                    else if (instruction.Amount == summary.AccAmount && !areBanksMatch(instruction.DepositedBank, summary.AccName))
-                    {
-                        error = "Bank is wrong";
-                    }
+                }
+                else if (instutionOneByOne.Count == 1)
+                {
+                    InstructionRow instruction = new InstructionRow();
+                    instruction = instutionOneByOne[0];
+                    string key = instruction.RefNo;
+                    List<SummaryRow>? matches = new List<SummaryRow>();
+                    if (!string.IsNullOrEmpty(key))
+                        summaryByRefno.TryGetValue(key, out matches);
 
-                    ReconcileResults result = new ReconcileResults
+                    if (matches == null || matches.Count == 0)
                     {
-                        SheetName = instruction.SheetName,
-                        RowNumber = instruction.RowNumber,
-                        EmailDate = instruction.EmailDate,
-                        RefNo = instruction.RefNo,
-                        CustomerOrGlNarration = instruction.CustomerOrGlNarration,
-                        Amount = instruction.Amount,
-                        PaymentMethod = instruction.PaymentMethod,
-                        BankRealizedDate = instruction.BankRealizedDate,
-                        DepositedBank = instruction.DepositedBank,
-                        SummeryRowNumber = summary.RowNumber,
-                        EnteredBlockType = summary.BlockType,
-                        EnteredTxnNo = summary.TxnNo,
-                        EnteredRefNo = summary.RefNo,
-                        EnteredAccName = summary.AccName,
-                        EnteredAccAmount = summary.AccAmount,
-                        EnteredNarration = summary.Narration,
-                        EnteredUserName = summary.UserName,
-                        Error = error
-                    };
-                    reconcileResults?.Add(result);
+                        ReconcileResults result = new ReconcileResults
+                        {
+                            SheetName = instruction.SheetName,
+                            RowNumber = instruction.RowNumber,
+                            EmailDate = instruction.EmailDate,
+                            RefNo = instruction.RefNo,
+                            CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                            Amount = instruction.Amount,
+                            PaymentMethod = instruction.PaymentMethod,
+                            BankRealizedDate = instruction.BankRealizedDate,
+                            DepositedBank = instruction.DepositedBank,
+                            SummeryRowNumber = 0,
+                            EnteredBlockType = "",
+                            EnteredTxnNo = "",
+                            EnteredRefNo = "",
+                            EnteredAccName = "",
+                            EnteredAccAmount = 0,
+                            EnteredNarration = "",
+                            EnteredUserName = "",
+                            Error = "Receipt not found"
+                        };
+                        reconcileResults?.Add(result);
+                        continue;
+                    }
+                    if (matches.Count == 1)
+                    {
+                        SummaryRow summary = new SummaryRow();
+                        summary = matches[0];
+                        string error = "";
+
+                        if (instruction.Amount != summary.AccAmount && !areBanksMatch(instruction.DepositedBank, summary.AccName))
+                        {
+                            error = "Amount and Bank are wrong";
+                        }
+                        else if (instruction.Amount != summary.AccAmount && areBanksMatch(instruction.DepositedBank, summary.AccName))
+                        {
+                            error = "Amount is wrong";
+                        }
+                        else if (instruction.Amount == summary.AccAmount && !areBanksMatch(instruction.DepositedBank, summary.AccName))
+                        {
+                            error = "Bank is wrong";
+                        }
+
+                        ReconcileResults result = new ReconcileResults
+                        {
+                            SheetName = instruction.SheetName,
+                            RowNumber = instruction.RowNumber,
+                            EmailDate = instruction.EmailDate,
+                            RefNo = instruction.RefNo,
+                            CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                            Amount = instruction.Amount,
+                            PaymentMethod = instruction.PaymentMethod,
+                            BankRealizedDate = instruction.BankRealizedDate,
+                            DepositedBank = instruction.DepositedBank,
+                            SummeryRowNumber = summary.RowNumber,
+                            EnteredBlockType = summary.BlockType,
+                            EnteredTxnNo = summary.TxnNo,
+                            EnteredRefNo = summary.RefNo,
+                            EnteredAccName = summary.AccName,
+                            EnteredAccAmount = summary.AccAmount,
+                            EnteredNarration = summary.Narration,
+                            EnteredUserName = summary.UserName,
+                            Error = error
+                        };
+                        reconcileResults?.Add(result);
+                        continue;
+                    }
+                    if (matches.Count > 1)
+                    {
+                        foreach (var summary in matches)
+                        {
+                            string error = "Duplicated - ";
+
+                            if (instruction.Amount != summary.AccAmount && !areBanksMatch(instruction.DepositedBank, summary.AccName))
+                            {
+                                error += "Amount and Bank are wrong";
+                            }
+                            else if (instruction.Amount != summary.AccAmount && areBanksMatch(instruction.DepositedBank, summary.AccName))
+                            {
+                                error += "Amount is wrong";
+                            }
+                            else if (instruction.Amount == summary.AccAmount && !areBanksMatch(instruction.DepositedBank, summary.AccName))
+                            {
+                                error += "Bank is wrong";
+                            }
+
+                            ReconcileResults result = new ReconcileResults
+                            {
+                                SheetName = instruction.SheetName,
+                                RowNumber = instruction.RowNumber,
+                                EmailDate = instruction.EmailDate,
+                                RefNo = instruction.RefNo,
+                                CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                                Amount = instruction.Amount,
+                                PaymentMethod = instruction.PaymentMethod,
+                                BankRealizedDate = instruction.BankRealizedDate,
+                                DepositedBank = instruction.DepositedBank,
+                                SummeryRowNumber = summary.RowNumber,
+                                EnteredBlockType = summary.BlockType,
+                                EnteredTxnNo = summary.TxnNo,
+                                EnteredRefNo = summary.RefNo,
+                                EnteredAccName = summary.AccName,
+                                EnteredAccAmount = summary.AccAmount,
+                                EnteredNarration = summary.Narration,
+                                EnteredUserName = summary.UserName,
+                                Error = error
+                            };
+                            reconcileResults?.Add(result);
+                        }
+                    }
                 }
             }
 
