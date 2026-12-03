@@ -162,13 +162,10 @@ namespace Grid_Reconcile
                 {
                     List<InstructionRow> instrutionWithSameRefNo = new List<InstructionRow>();
                     instrutionWithSameRefNo.AddRange(instutionOneByOne);
-                    List<SummaryRow>? summaryWithSameRefNo = new List<SummaryRow>();
-                    foreach (var instruction in instrutionWithSameRefNo)
-                    {
-                        if (!string.IsNullOrEmpty(instruction.RefNo))
-                            summaryByRefno.TryGetValue(instruction.RefNo, out summaryWithSameRefNo);
-                    }
-                    if (summaryWithSameRefNo == null || summaryWithSameRefNo.Count == 0)
+                    List<SummaryRow> summaryWithSameRefNo = summaryByRefno.TryGetValue(instuctionWithKey.Key, out var summariesForRefNo)
+                        ? new List<SummaryRow>(summariesForRefNo)
+                        : new List<SummaryRow>();
+                    if (summaryWithSameRefNo.Count == 0)
                     {
                         foreach (var instruction in instrutionWithSameRefNo)
                         {
@@ -198,39 +195,45 @@ namespace Grid_Reconcile
                     }
                     else
                     {
-                        foreach (var instruction in instrutionWithSameRefNo)
+                        int instructionIndex = 0;
+                        while (instructionIndex < instrutionWithSameRefNo.Count)
                         {
-                            foreach (var summary in summaryWithSameRefNo)
+                            InstructionRow instruction = instrutionWithSameRefNo[instructionIndex];
+                            int summaryIndex = summaryWithSameRefNo.FindIndex(summary =>
+                                instruction.Amount == summary.AccAmount &&
+                                areBanksMatch(instruction.DepositedBank, summary.AccName));
+
+                            if (summaryIndex < 0)
                             {
-                                if (instruction.Amount == summary.AccAmount && areBanksMatch(instruction.DepositedBank, summary.AccName))
-                                {
-                                    ReconcileResults result = new ReconcileResults
-                                    {
-                                        SheetName = instruction.SheetName,
-                                        RowNumber = instruction.RowNumber,
-                                        EmailDate = instruction.EmailDate,
-                                        RefNo = instruction.RefNo,
-                                        CustomerOrGlNarration = instruction.CustomerOrGlNarration,
-                                        Amount = instruction.Amount,
-                                        PaymentMethod = instruction.PaymentMethod,
-                                        BankRealizedDate = instruction.BankRealizedDate,
-                                        DepositedBank = instruction.DepositedBank,
-                                        SummeryRowNumber = summary.RowNumber,
-                                        EnteredBlockType = summary.BlockType,
-                                        EnteredTxnNo = summary.TxnNo,
-                                        EnteredRefNo = summary.RefNo,
-                                        EnteredAccName = summary.AccName,
-                                        EnteredAccAmount = summary.AccAmount,
-                                        EnteredNarration = summary.Narration,
-                                        EnteredUserName = summary.UserName,
-                                        Error = ""
-                                    };
-                                    reconcileResults?.Add(result);
-                                    summaryWithSameRefNo.Remove(summary);
-                                    instrutionWithSameRefNo.Remove(instruction);
-                                    break;
-                                }
+                                instructionIndex++;
+                                continue;
                             }
+
+                            SummaryRow summary = summaryWithSameRefNo[summaryIndex];
+                            ReconcileResults result = new ReconcileResults
+                            {
+                                SheetName = instruction.SheetName,
+                                RowNumber = instruction.RowNumber,
+                                EmailDate = instruction.EmailDate,
+                                RefNo = instruction.RefNo,
+                                CustomerOrGlNarration = instruction.CustomerOrGlNarration,
+                                Amount = instruction.Amount,
+                                PaymentMethod = instruction.PaymentMethod,
+                                BankRealizedDate = instruction.BankRealizedDate,
+                                DepositedBank = instruction.DepositedBank,
+                                SummeryRowNumber = summary.RowNumber,
+                                EnteredBlockType = summary.BlockType,
+                                EnteredTxnNo = summary.TxnNo,
+                                EnteredRefNo = summary.RefNo,
+                                EnteredAccName = summary.AccName,
+                                EnteredAccAmount = summary.AccAmount,
+                                EnteredNarration = summary.Narration,
+                                EnteredUserName = summary.UserName,
+                                Error = ""
+                            };
+                            reconcileResults?.Add(result);
+                            summaryWithSameRefNo.RemoveAt(summaryIndex);
+                            instrutionWithSameRefNo.RemoveAt(instructionIndex);
                         }
 
                         if (instrutionWithSameRefNo.Count == summaryWithSameRefNo.Count)
