@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
-    <ApplicationIcon>security.ico</ApplicationIcon>
+    <ApplicationIcon>Icon.ico</ApplicationIcon>
     <AssemblyTitle>Grid Reconcile</AssemblyTitle>
     <Description>Grid Reconcile compares receipt instructions with recorded receipt details in Excel, highlights discrepancies, and exports reconciliation results.</Description>
     <Company>Dameen Rashmika Perera</Company>
@@ -46,7 +46,7 @@ These notes describe the features present in the 1.0.0 project configuration. No
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="security.ico" />
+    <Content Include="Icon.ico" />
   </ItemGroup>
 
   <ItemGroup>
