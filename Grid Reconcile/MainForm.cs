@@ -1,4 +1,6 @@
 using Grid_Reconcile.Models;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using System.ComponentModel;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
@@ -19,7 +21,7 @@ namespace Grid_Reconcile
         {
             using (OpenFileDialog openDialog = new OpenFileDialog())
             {
-                openDialog.Filter = "Excel Files (*.xlsx)|*.xlsx";
+                openDialog.Filter = "Excel Files (*.xlsx;*.xlsm)|*.xlsx;*.xlsm;|Excel Macro-Enabled Workbook (*.xlsm)|*.xlsm;|Excel Workbook (*.xlsx)|*.xlsx;";
                 if (openDialog.ShowDialog() == DialogResult.OK)
                 {
                     setLabel(labInst, openDialog.SafeFileName, false);
@@ -29,8 +31,16 @@ namespace Grid_Reconcile
                         instructionRows.Clear();
                         instructionRows = Services.InstructionReader.ReadInstructions(openDialog.FileName);
                     }
+                    catch (FileFormatException ex)
+                    {
+                        instructionRows.Clear();
+                        MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        setLabel(labInst, openDialog.SafeFileName, false);
+                        return;
+                    }
                     catch (Exception ex)
                     {
+                        instructionRows.Clear();
                         MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         setLabel(labInst, openDialog.SafeFileName, false);
                         return;
@@ -45,7 +55,7 @@ namespace Grid_Reconcile
         {
             using (OpenFileDialog openDialog = new OpenFileDialog())
             {
-                openDialog.Filter = "Excel Files (*.xlsx)|*.xlsx";
+                openDialog.Filter = "Excel Files (*.xlsx;*.xlsm)|*.xlsx;*.xlsm;|Excel Workbook (*.xlsx)|*.xlsx;|Excel Macro-Enabled Workbook (*.xlsm)|*.xlsm;";
                 if (openDialog.ShowDialog() == DialogResult.OK)
                 {
                     setLabel(labData, openDialog.SafeFileName, false);
@@ -55,10 +65,17 @@ namespace Grid_Reconcile
                         summaryRows.Clear();
                         summaryRows = Services.SummaryReader.ReadSummary(openDialog.FileName);
                     }
+                    catch (FileFormatException ex)
+                    {
+                        summaryRows.Clear();
+                        MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        setLabel(labData, openDialog.SafeFileName, false);
+                        return;
+                    }
                     catch (Exception ex)
                     {
                         MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        setLabel(labInst, openDialog.SafeFileName, false);
+                        setLabel(labData, openDialog.SafeFileName, false);
                         return;
                     }
 
@@ -77,7 +94,7 @@ namespace Grid_Reconcile
             else
             {
                 label.ForeColor = Color.DarkOrange;
-                label.Text = setFileNameLength(text) + " Opening...";
+                label.Text = setFileNameLength(text);
             }
         }
 
@@ -261,7 +278,7 @@ namespace Grid_Reconcile
                                     EnteredAccAmount = summary.AccAmount,
                                     EnteredNarration = summary.Narration,
                                     EnteredUserName = summary.UserName,
-                                    Error = "Wrong receipting"
+                                    Error = "Invalid receipting"
                                 };
                                 reconcileResults?.Add(result);
                             }
@@ -323,7 +340,7 @@ namespace Grid_Reconcile
                                             EnteredAccAmount = summary.AccAmount,
                                             EnteredNarration = summary.Narration,
                                             EnteredUserName = summary.UserName,
-                                            Error = "Wrong receipting"
+                                            Error = "Invalid receipting"
                                         };
                                         reconcileResults?.Add(result);
                                     }
@@ -380,7 +397,7 @@ namespace Grid_Reconcile
                                         EnteredAccAmount = summary.AccAmount,
                                         EnteredNarration = summary.Narration,
                                         EnteredUserName = summary.UserName,
-                                        Error = "Duplicated receipting"
+                                        Error = "Duplicate receipt"
                                     };
                                     reconcileResults?.Add(result);
                                 }
@@ -412,7 +429,7 @@ namespace Grid_Reconcile
                                             EnteredAccAmount = summary.AccAmount,
                                             EnteredNarration = summary.Narration,
                                             EnteredUserName = summary.UserName,
-                                            Error = "Wrong receipting"
+                                            Error = "Invalid receipting"
                                         };
                                         reconcileResults?.Add(result);
                                     }
@@ -437,7 +454,7 @@ namespace Grid_Reconcile
                                             EnteredAccAmount = summary.AccAmount,
                                             EnteredNarration = summary.Narration,
                                             EnteredUserName = summary.UserName,
-                                            Error = "Duplicated receipting"
+                                            Error = "Duplicate receipt"
                                         };
                                         reconcileResults?.Add(result);
                                     }
@@ -577,13 +594,16 @@ namespace Grid_Reconcile
 
             ConfigureGrid();
 
-            dgvResults.DataSource = _results;
+            _resultsBindingSource.DataSource = _results;
+            dgvResults.DataSource = _resultsBindingSource;
 
             _results.RaiseListChangedEvents = false;
             foreach (var row in reconcileResults)
                 _results.Add(row);
             _results.RaiseListChangedEvents = true;
             _results.ResetBindings();
+
+            showDefaultColumn();
 
             panResults.Visible = true;
             dgvResults.Visible = true;
@@ -602,6 +622,8 @@ namespace Grid_Reconcile
         }
 
         private readonly BindingList<ReconcileResults> _results = new();
+        private readonly BindingSource _resultsBindingSource = new();
+
         private void ConfigureGrid()
         {
             dgvResults.AutoGenerateColumns = true;
@@ -610,6 +632,56 @@ namespace Grid_Reconcile
             dgvResults.AllowUserToAddRows = false;
             dgvResults.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvResults.RowHeadersVisible = false;
+        }
+
+        private static readonly HashSet<string> DefaultVisibleColumns = new()
+        {
+            nameof(ReconcileResults.SheetName),
+            nameof(ReconcileResults.RowNumber),
+            nameof(ReconcileResults.RefNo),
+            nameof(ReconcileResults.CustomerOrGlNarration),
+            nameof(ReconcileResults.Amount),
+            nameof(ReconcileResults.DepositedBank),
+
+            nameof(ReconcileResults.SummeryRowNumber),
+            nameof(ReconcileResults.EnteredTxnNo),
+            nameof(ReconcileResults.EnteredRefNo),
+            nameof(ReconcileResults.EnteredAccName),
+            nameof(ReconcileResults.EnteredAccAmount),
+
+            nameof(ReconcileResults.Error)
+        };
+
+        private void showAllColumn()
+        {
+            disableShowButtons();
+            foreach (DataGridViewColumn column in dgvResults.Columns)
+            {
+                column.Visible = true;
+            }
+            enableShowButtons();
+        }
+
+        private void showDefaultColumn()
+        {
+            disableShowButtons();
+            foreach (DataGridViewColumn column in dgvResults.Columns)
+            {
+                column.Visible = DefaultVisibleColumns.Contains(column.Name);
+            }
+            enableShowButtons();
+        }
+
+        private void disableShowButtons()
+        {
+            butShowAll.Enabled = false;
+            butShowDefault.Enabled = false;
+        }
+
+        private void enableShowButtons()
+        {
+            butShowAll.Enabled = true;
+            butShowDefault.Enabled = true;
         }
 
         private void goBack()
@@ -621,6 +693,249 @@ namespace Grid_Reconcile
             summaryRows.Clear();
             reconcileResults.Clear();
             _results.Clear();
+            labInst.Text = labData.Text = "";
+            butShowDefault.BackColor = Color.FromArgb(225, 225, 225);
+            butShowAll.BackColor = Color.WhiteSmoke;
+            butNoFilter.BackColor = Color.FromArgb(225, 225, 225);
+            butFilterErrors.BackColor = Color.WhiteSmoke;
+        }
+
+        private void butNew_Click(object sender, EventArgs e)
+        {
+            goBack();
+        }
+
+        private void butShowAll_Click(object sender, EventArgs e)
+        {
+            showAllColumn();
+            butShowAll.BackColor = Color.FromArgb(225, 225, 225);
+            butShowDefault.BackColor = Color.WhiteSmoke;
+        }
+
+        private void butShowDefault_Click(object sender, EventArgs e)
+        {
+            showDefaultColumn();
+            butShowDefault.BackColor = Color.FromArgb(225, 225, 225);
+            butShowAll.BackColor = Color.WhiteSmoke;
+        }
+
+        private void applyErrorFilter(bool onlyErrors)
+        {
+            _resultsBindingSource.DataSource = onlyErrors
+                ? new BindingList<ReconcileResults>(_results
+                    .Where(item => !string.IsNullOrWhiteSpace(item.Error))
+                    .ToList())
+                : _results;
+        }
+
+        private void butNoFilter_Click(object sender, EventArgs e)
+        {
+            disableFilterButtons();
+            applyErrorFilter(false);
+            butNoFilter.BackColor = Color.FromArgb(225, 225, 225);
+            butFilterErrors.BackColor = Color.WhiteSmoke;
+            enableFilterButtons();
+        }
+
+        private void butFilterErrors_Click(object sender, EventArgs e)
+        {
+            disableFilterButtons();
+            applyErrorFilter(true);
+            butFilterErrors.BackColor = Color.FromArgb(225, 225, 225);
+            butNoFilter.BackColor = Color.WhiteSmoke;
+            enableFilterButtons();
+        }
+
+        private void disableFilterButtons()
+        {
+            butNoFilter.Enabled = false;
+            butFilterErrors.Enabled = false;
+        }
+
+        private void enableFilterButtons()
+        {
+            butNoFilter.Enabled = true;
+            butFilterErrors.Enabled = true;
+        }
+
+        private void butExport_Click(object sender, EventArgs e)
+        {
+            using (SaveFileDialog saveDialog = new SaveFileDialog())
+            {
+                saveDialog.Filter = "Excel Workbook (*.xlsx)|*.xlsx";
+                saveDialog.FileName = "ReconcileResults.xlsx";
+                if (saveDialog.ShowDialog() == DialogResult.OK)
+                {
+                    try
+                    {
+                        //Create the Excel package
+                        using (ExcelPackage package = new ExcelPackage())
+                        {
+                            ExcelWorksheet ws = package.Workbook.Worksheets.Add("Results");
+
+                            int colIndex = 1;
+
+                            //Header
+                            foreach (DataGridViewColumn col in dgvResults.Columns)
+                            {
+                                if (!col.Visible) continue;
+
+                                var cell = ws.Cells[1, colIndex];
+                                cell.Value = col.HeaderText;
+
+                                //Header style
+                                cell.Style.Font.Bold = true;
+                                cell.Style.Font.Size = 11;
+                                cell.Style.Font.Color.SetColor(Color.White);
+                                cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                                cell.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(31, 78, 121)); //Dark blue
+                                cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                                cell.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+
+                                //Borders
+                                cell.Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(21, 54, 84));
+
+                                colIndex++;
+                            }
+
+                            //Header row height
+                            ws.Row(1).Height = 24;
+
+                            //Results
+                            int rowIndex = 2;
+                            var visibleColumns = new List<DataGridViewColumn>();
+                            foreach (DataGridViewColumn col in dgvResults.Columns)
+                                if (col.Visible) visibleColumns.Add(col);
+
+                            foreach (DataGridViewRow row in dgvResults.Rows)
+                            {
+                                if (row.IsNewRow || !row.Visible) continue;
+
+                                bool rowHasError = false;
+                                var item = row.DataBoundItem as ReconcileResults;
+                                if (item != null && !string.IsNullOrWhiteSpace(item.Error))
+                                    rowHasError = true;
+
+                                colIndex = 1;
+                                foreach (var col in visibleColumns)
+                                {
+                                    var cell = ws.Cells[rowIndex, colIndex];
+                                    var value = row.Cells[col.Index].Value;
+
+                                    //Type-aware value assignment
+                                    if (value is DateTime dt)
+                                        cell.Value = dt;
+                                    else if (value is decimal dec)
+                                        cell.Value = dec;
+                                    else if (value is int i)
+                                        cell.Value = i;
+                                    else
+                                        cell.Value = value ?? "";
+
+                                    //Zebra striping
+                                    if (rowIndex % 2 == 0)
+                                    {
+                                        cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                                        cell.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(242, 242, 242));
+                                    }
+
+                                    //If row has error, tint it light red
+                                    if (rowHasError)
+                                    {
+                                        cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                                        cell.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(255, 235, 235));
+                                    }
+
+                                    //Borders
+                                    cell.Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(200, 200, 200));
+
+                                    colIndex++;
+                                }
+                                rowIndex++;
+                            }
+
+                            //Columns specific formatting
+                            //Apply format per column based on DataPropertyName
+                            colIndex = 1;
+                            foreach (var col in visibleColumns)
+                            {
+                                string prop = col.DataPropertyName;
+
+                                if (prop == nameof(ReconcileResults.Amount) ||
+                                    prop == nameof(ReconcileResults.EnteredAccAmount))
+                                {
+                                    //Right-align and format as currency-style number
+                                    ws.Column(colIndex).Style.Numberformat.Format = "#,##0.00";
+                                    ws.Column(colIndex).Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                                }
+                                else if (prop == nameof(ReconcileResults.BankRealizedDate))
+                                {
+                                    ws.Column(colIndex).Style.Numberformat.Format = "yyyy-MM-dd";
+                                    ws.Column(colIndex).Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                                }
+                                else if (prop == nameof(ReconcileResults.RowNumber) ||
+                                         prop == nameof(ReconcileResults.SummeryRowNumber))
+                                {
+                                    ws.Column(colIndex).Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                                }
+                                //else if (prop == nameof(ReconcileResults.Error))
+                                //{
+                                //    //Red and Bold text for the Error column
+                                //    ws.Column(colIndex).Style.Font.Color.SetColor(Color.DarkRed);
+                                //    ws.Column(colIndex).Style.Font.Bold = true;
+                                //}
+
+                                colIndex++;
+                            }
+
+                            //Layout finishing
+                            if (ws.Dimension != null)
+                            {
+                                //Auto-fit but with min/max constraints
+                                ws.Cells[ws.Dimension.Address].AutoFitColumns(10, 50);
+
+                                //Freeze header row
+                                ws.View.FreezePanes(2, 1);
+
+                                //Auto-filter
+                                ws.Cells[1, 1, 1, visibleColumns.Count].AutoFilter = true;
+
+                                //Add a title row above? — optional; if you add one, shift everything down.
+                            }
+
+                            //Saving
+                            FileInfo file = new FileInfo(saveDialog.FileName);
+                            package.SaveAs(file);
+                            //Open the file after saving
+                            if (MessageBox.Show($"Successfully Exported. Do you want to open the exported file?", "Grid Reconcile", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                            {
+                                try
+                                {
+                                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo()
+                                    {
+                                        FileName = saveDialog.FileName,
+                                        UseShellExecute = true
+                                    });
+                                }
+                                catch (Exception ex)
+                                {
+                                    MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
+            }
+        }
+
+        private void butAbout_Click(object sender, EventArgs e)
+        {
+            AboutBox about = new AboutBox();
+            about.ShowDialog();
         }
     }
 }

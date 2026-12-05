@@ -1,25 +1,29 @@
 ﻿using Grid_Reconcile.Models;
 using OfficeOpenXml;
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Text;
 
 namespace Grid_Reconcile.Services
 {
     public class SummaryReader
     {
-        public static List<SummaryRow> ReadSummary(string fileName)
+        public static List<SummaryRow> ReadSummary(string filePath)
         { 
             var rows = new List<SummaryRow>();
             
-            using var package = new ExcelPackage(new FileInfo(fileName));
+            using var package = new ExcelPackage(new FileInfo(filePath));
 
             foreach (var ws in package.Workbook.Worksheets)
             {
                 if (ws.Dimension == null) continue;
                 int lastRow = ws.Dimension.Rows;
                 int lastCol = ws.Dimension.Columns;
+
+                string checkFile = ws.Cells[1, 1].Text?.Trim() ?? "";
+                if (checkFile.Equals("Email Date", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new FileFormatException($"File '{filePath}' appears to be an Instruction file, not a Receipts Details file. Please select the correct file");
+                }
+
                 if (lastRow < 2) continue;
 
                 for (int row = 2; row <= lastRow; row++)

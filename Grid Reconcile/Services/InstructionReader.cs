@@ -17,6 +17,13 @@ namespace Grid_Reconcile.Services
                 if (ws.Dimension == null) continue; // Skip empty worksheets
                 int lastRow = ws.Dimension.Rows;
                 int lastCol = ws.Dimension.Columns;
+
+                string checkFile = ws.Cells[1, 1].Text?.Trim() ?? "";
+                if (checkFile.Equals("BlockType", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new FileFormatException($"File '{filePath}' appears to be a Receipts Details file, not an Instruction file. Please select the correct file");
+                }
+
                 if (lastRow < 2) continue;  // header only / empty
 
                 for (int row = 1; row <= lastRow; row++) //there is multiple header rows, so we will read all rows and let the consumer decide which ones to use
