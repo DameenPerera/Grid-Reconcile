@@ -2,7 +2,8 @@ using Grid_Reconcile.Models;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using System.ComponentModel;
-using static System.Runtime.InteropServices.JavaScript.JSType;
+using System.Security.Policy;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.Rebar;
 
 namespace Grid_Reconcile
 {
@@ -15,7 +16,12 @@ namespace Grid_Reconcile
         public MainForm()
         {
             InitializeComponent();
+            menuDGV.IsThemeDark = false;
+            menuDGV.MenuItemTextColor = Color.Black;
+            menuDGV.PrimaryColor = Color.DodgerBlue;
         }
+
+        string instructionFilePath = string.Empty;
 
         private void butOpenInst_Click(object sender, EventArgs e)
         {
@@ -25,15 +31,22 @@ namespace Grid_Reconcile
                 if (openDialog.ShowDialog() == DialogResult.OK)
                 {
                     setLabel(labInst, openDialog.SafeFileName, false);
+                    instructionRows.Clear();
+                    instructionFilePath = string.Empty;
 
                     try
                     {
-                        instructionRows.Clear();
                         instructionRows = Services.InstructionReader.ReadInstructions(openDialog.FileName);
+                        instructionFilePath = openDialog.FileName;
                     }
                     catch (FileFormatException ex)
                     {
-                        instructionRows.Clear();
+                        MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        setLabel(labInst, openDialog.SafeFileName, false);
+                        return;
+                    }
+                    catch (FileNotFoundException ex)
+                    {
                         MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         setLabel(labInst, openDialog.SafeFileName, false);
                         return;
@@ -51,6 +64,8 @@ namespace Grid_Reconcile
             }
         }
 
+        string summaryFilePath = string.Empty;
+
         private void butOpenData_Click(object sender, EventArgs e)
         {
             using (OpenFileDialog openDialog = new OpenFileDialog())
@@ -59,21 +74,29 @@ namespace Grid_Reconcile
                 if (openDialog.ShowDialog() == DialogResult.OK)
                 {
                     setLabel(labData, openDialog.SafeFileName, false);
+                    summaryRows.Clear();
+                    summaryFilePath = string.Empty;
 
                     try
                     {
-                        summaryRows.Clear();
                         summaryRows = Services.SummaryReader.ReadSummary(openDialog.FileName);
+                        summaryFilePath = openDialog.FileName;
                     }
                     catch (FileFormatException ex)
                     {
-                        summaryRows.Clear();
+                        MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        setLabel(labData, openDialog.SafeFileName, false);
+                        return;
+                    }
+                    catch (FileNotFoundException ex)
+                    {
                         MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         setLabel(labData, openDialog.SafeFileName, false);
                         return;
                     }
                     catch (Exception ex)
                     {
+                        summaryRows.Clear();
                         MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         setLabel(labData, openDialog.SafeFileName, false);
                         return;
@@ -605,6 +628,8 @@ namespace Grid_Reconcile
 
             showDefaultColumn();
 
+            labStatus.Text = dgvResults.RowCount.ToString() + " records found";
+
             panResults.Visible = true;
             dgvResults.Visible = true;
             this.MaximizeBox = true;
@@ -693,11 +718,14 @@ namespace Grid_Reconcile
             summaryRows.Clear();
             reconcileResults.Clear();
             _results.Clear();
-            labInst.Text = labData.Text = "";
+            labInst.Text = labData.Text = string.Empty;
             butShowDefault.BackColor = Color.FromArgb(225, 225, 225);
             butShowAll.BackColor = Color.WhiteSmoke;
             butNoFilter.BackColor = Color.FromArgb(225, 225, 225);
             butFilterErrors.BackColor = Color.WhiteSmoke;
+            labStatus.Text = string.Empty;
+            instructionFilePath = string.Empty;
+            summaryFilePath = string.Empty;
         }
 
         private void butNew_Click(object sender, EventArgs e)
@@ -726,6 +754,7 @@ namespace Grid_Reconcile
                     .Where(item => !string.IsNullOrWhiteSpace(item.Error))
                     .ToList())
                 : _results;
+            labStatus.Text = dgvResults.RowCount.ToString() + " records found";
         }
 
         private void butNoFilter_Click(object sender, EventArgs e)
@@ -936,6 +965,115 @@ namespace Grid_Reconcile
         {
             AboutBox about = new AboutBox();
             about.ShowDialog();
+        }
+
+        private void butOpenInstructions_Click(object sender, EventArgs e)
+        {
+            if (instructionFilePath != null || instructionFilePath != string.Empty)
+            {
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo()
+                    {
+                        FileName = instructionFilePath,
+                        UseShellExecute = true
+                    });
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
+        private void butOpenReceiptDetails_Click(object sender, EventArgs e)
+        {
+            if (summaryFilePath != null || summaryFilePath != string.Empty)
+            {
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo()
+                    {
+                        FileName = summaryFilePath,
+                        UseShellExecute = true
+                    });
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Grid Reconcile", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
+        private void menuDGV_Opening(object sender, CancelEventArgs e)
+        {
+            // Convert the current mouse position to the control's client coordinates
+            Point clientPoint = dgvResults.PointToClient(Control.MousePosition);
+
+            // Perform hit testing
+            DataGridView.HitTestInfo hit = dgvResults.HitTest(clientPoint.X, clientPoint.Y);
+
+            // If the click location is a column header, cancel the menu popup
+            if (hit.Type == DataGridViewHitTestType.ColumnHeader)
+            {
+                e.Cancel = true;
+            }
+        }
+
+        private void copyValue(DataGridViewCell targetedCell)
+        {
+            try
+            {
+                if (targetedCell != null && targetedCell.Value != null)
+                {
+                    if (targetedCell.Value.ToString() != string.Empty)
+                    {
+                        Clipboard.SetText(targetedCell.Value.ToString());
+                    }
+                }
+            }
+            catch
+            { }
+        }
+
+        private void copyBSPCodeToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            copyValue(dgvResults.SelectedRows[0].Cells[3]);
+        }
+
+        private void copyCustomerNameToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            copyValue(dgvResults.SelectedRows[0].Cells[4]);
+        }
+
+        private void copyAmountToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            copyValue(dgvResults.SelectedRows[0].Cells[5]);
+        }
+
+        private void copyBankNameToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            copyValue(dgvResults.SelectedRows[0].Cells[8]);
+        }
+
+        private void copyReceiptNumberToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            copyValue(dgvResults.SelectedRows[0].Cells[11]);
+        }
+
+        private void copyEnteredAmountToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            copyValue(dgvResults.SelectedRows[0].Cells[14]);
+        }
+
+        private void copyEnteredBankToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            copyValue(dgvResults.SelectedRows[0].Cells[13]);
+        }
+
+        private void CopyEnteredBSPCodetoolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            copyValue(dgvResults.SelectedRows[0].Cells[12]);
         }
     }
 }

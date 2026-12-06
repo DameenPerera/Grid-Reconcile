@@ -8,6 +8,9 @@ namespace Grid_Reconcile.Services
     {
         public static List<InstructionRow> ReadInstructions(string filePath)
         {
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException($"File '{filePath}' was removed or deleted. Please try again");
+
             var rows = new List<InstructionRow>();
 
             using var package = new ExcelPackage(new FileInfo(filePath));
@@ -15,6 +18,9 @@ namespace Grid_Reconcile.Services
             foreach (var ws in package.Workbook.Worksheets)
             {
                 if (ws.Dimension == null) continue; // Skip empty worksheets
+
+                if (ws.Name.Trim().ToUpper() == "MASTER" || ws.Name.Trim().ToUpper() == "GL") continue; // Skip unwanted sheets
+
                 int lastRow = ws.Dimension.Rows;
                 int lastCol = ws.Dimension.Columns;
 

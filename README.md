@@ -76,4 +76,4 @@ The project uses Windows Forms and EPPlus for Excel workbook processing and expo
 - `Grid Reconcile\Services\SummaryReader.cs` — reads receipt-detail workbooks.
 - `Grid Reconcile\Models\` — input and result data models.
 - `Grid Reconcile\GRUI\` — custom rounded button control.
-- `RELEASE_NOTES.md` — release notes for version 1.0.0.
+- `RELEASE_NOTES.md` — release notes for version 1.1.1.

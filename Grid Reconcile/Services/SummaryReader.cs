@@ -7,7 +7,10 @@ namespace Grid_Reconcile.Services
     public class SummaryReader
     {
         public static List<SummaryRow> ReadSummary(string filePath)
-        { 
+        {
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException($"File '{filePath}' was removed or deleted. Please try again");
+
             var rows = new List<SummaryRow>();
             
             using var package = new ExcelPackage(new FileInfo(filePath));

@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             label1 = new Label();
             panInstr = new Panel();
@@ -42,9 +43,21 @@
             butStart = new Grid_Reconcile.GRUI.GRButton();
             panResults = new Panel();
             dgvResults = new DataGridView();
+            menuDGV = new Grid_Reconcile.GRUI.FEMenu(components);
+            copyBSPCodeToolStripMenuItem = new ToolStripMenuItem();
+            copyCustomerNameToolStripMenuItem = new ToolStripMenuItem();
+            copyAmountToolStripMenuItem = new ToolStripMenuItem();
+            copyBankNameToolStripMenuItem = new ToolStripMenuItem();
+            toolStripSeparator1 = new ToolStripSeparator();
+            copyReceiptNumberToolStripMenuItem = new ToolStripMenuItem();
+            copyEnteredAmountToolStripMenuItem = new ToolStripMenuItem();
+            copyEnteredBankToolStripMenuItem = new ToolStripMenuItem();
             panel7 = new Panel();
             panel6 = new Panel();
             panel5 = new Panel();
+            butOpenReceiptDetails = new Grid_Reconcile.GRUI.GRButton();
+            butOpenInstructions = new Grid_Reconcile.GRUI.GRButton();
+            labStatus = new Label();
             panel4 = new Panel();
             butAbout = new Grid_Reconcile.GRUI.GRButton();
             panel8 = new Panel();
@@ -57,8 +70,11 @@
             butShowAll = new Grid_Reconcile.GRUI.GRButton();
             topBarBord01 = new Panel();
             butNew = new Grid_Reconcile.GRUI.GRButton();
+            CopyEnteredBSPCodetoolStripMenuItem = new ToolStripMenuItem();
             panResults.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvResults).BeginInit();
+            menuDGV.SuspendLayout();
+            panel5.SuspendLayout();
             panel4.SuspendLayout();
             SuspendLayout();
             // 
@@ -209,12 +225,79 @@
             // dgvResults
             // 
             dgvResults.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvResults.ContextMenuStrip = menuDGV;
             dgvResults.Dock = DockStyle.Fill;
             dgvResults.Location = new Point(10, 55);
+            dgvResults.MultiSelect = false;
             dgvResults.Name = "dgvResults";
-            dgvResults.Size = new Size(1004, 544);
+            dgvResults.Size = new Size(1004, 522);
             dgvResults.TabIndex = 4;
             dgvResults.Visible = false;
+            // 
+            // menuDGV
+            // 
+            menuDGV.IsThemeDark = false;
+            menuDGV.Items.AddRange(new ToolStripItem[] { copyBSPCodeToolStripMenuItem, copyCustomerNameToolStripMenuItem, copyAmountToolStripMenuItem, copyBankNameToolStripMenuItem, toolStripSeparator1, copyReceiptNumberToolStripMenuItem, CopyEnteredBSPCodetoolStripMenuItem, copyEnteredAmountToolStripMenuItem, copyEnteredBankToolStripMenuItem });
+            menuDGV.MenuItemHeight = 25;
+            menuDGV.MenuItemTextColor = Color.Gainsboro;
+            menuDGV.Name = "menuDGV";
+            menuDGV.PrimaryColor = Color.MediumSlateBlue;
+            menuDGV.Size = new Size(200, 208);
+            menuDGV.Opening += menuDGV_Opening;
+            // 
+            // copyBSPCodeToolStripMenuItem
+            // 
+            copyBSPCodeToolStripMenuItem.Name = "copyBSPCodeToolStripMenuItem";
+            copyBSPCodeToolStripMenuItem.Size = new Size(199, 22);
+            copyBSPCodeToolStripMenuItem.Text = "Copy BSP Code";
+            copyBSPCodeToolStripMenuItem.Click += copyBSPCodeToolStripMenuItem_Click;
+            // 
+            // copyCustomerNameToolStripMenuItem
+            // 
+            copyCustomerNameToolStripMenuItem.Name = "copyCustomerNameToolStripMenuItem";
+            copyCustomerNameToolStripMenuItem.Size = new Size(199, 22);
+            copyCustomerNameToolStripMenuItem.Text = "Copy Customer Name";
+            copyCustomerNameToolStripMenuItem.Click += copyCustomerNameToolStripMenuItem_Click;
+            // 
+            // copyAmountToolStripMenuItem
+            // 
+            copyAmountToolStripMenuItem.Name = "copyAmountToolStripMenuItem";
+            copyAmountToolStripMenuItem.Size = new Size(199, 22);
+            copyAmountToolStripMenuItem.Text = "Copy Amount";
+            copyAmountToolStripMenuItem.Click += copyAmountToolStripMenuItem_Click;
+            // 
+            // copyBankNameToolStripMenuItem
+            // 
+            copyBankNameToolStripMenuItem.Name = "copyBankNameToolStripMenuItem";
+            copyBankNameToolStripMenuItem.Size = new Size(199, 22);
+            copyBankNameToolStripMenuItem.Text = "Copy Bank Name";
+            copyBankNameToolStripMenuItem.Click += copyBankNameToolStripMenuItem_Click;
+            // 
+            // toolStripSeparator1
+            // 
+            toolStripSeparator1.Name = "toolStripSeparator1";
+            toolStripSeparator1.Size = new Size(196, 6);
+            // 
+            // copyReceiptNumberToolStripMenuItem
+            // 
+            copyReceiptNumberToolStripMenuItem.Name = "copyReceiptNumberToolStripMenuItem";
+            copyReceiptNumberToolStripMenuItem.Size = new Size(199, 22);
+            copyReceiptNumberToolStripMenuItem.Text = "Copy Receipt Number";
+            copyReceiptNumberToolStripMenuItem.Click += copyReceiptNumberToolStripMenuItem_Click;
+            // 
+            // copyEnteredAmountToolStripMenuItem
+            // 
+            copyEnteredAmountToolStripMenuItem.Name = "copyEnteredAmountToolStripMenuItem";
+            copyEnteredAmountToolStripMenuItem.Size = new Size(199, 22);
+            copyEnteredAmountToolStripMenuItem.Text = "Copy Entered Amount";
+            copyEnteredAmountToolStripMenuItem.Click += copyEnteredAmountToolStripMenuItem_Click;
+            // 
+            // copyEnteredBankToolStripMenuItem
+            // 
+            copyEnteredBankToolStripMenuItem.Name = "copyEnteredBankToolStripMenuItem";
+            copyEnteredBankToolStripMenuItem.Size = new Size(199, 22);
+            copyEnteredBankToolStripMenuItem.Text = "Copy Entered Bank";
+            copyEnteredBankToolStripMenuItem.Click += copyEnteredBankToolStripMenuItem_Click;
             // 
             // panel7
             // 
@@ -222,7 +305,7 @@
             panel7.Dock = DockStyle.Right;
             panel7.Location = new Point(1014, 55);
             panel7.Name = "panel7";
-            panel7.Size = new Size(10, 544);
+            panel7.Size = new Size(10, 522);
             panel7.TabIndex = 3;
             // 
             // panel6
@@ -231,17 +314,65 @@
             panel6.Dock = DockStyle.Left;
             panel6.Location = new Point(0, 55);
             panel6.Name = "panel6";
-            panel6.Size = new Size(10, 544);
+            panel6.Size = new Size(10, 522);
             panel6.TabIndex = 2;
             // 
             // panel5
             // 
             panel5.BackColor = Color.White;
+            panel5.Controls.Add(butOpenReceiptDetails);
+            panel5.Controls.Add(butOpenInstructions);
+            panel5.Controls.Add(labStatus);
             panel5.Dock = DockStyle.Bottom;
-            panel5.Location = new Point(0, 599);
+            panel5.Location = new Point(0, 577);
             panel5.Name = "panel5";
-            panel5.Size = new Size(1024, 10);
+            panel5.Size = new Size(1024, 32);
             panel5.TabIndex = 1;
+            // 
+            // butOpenReceiptDetails
+            // 
+            butOpenReceiptDetails.Anchor = AnchorStyles.Right;
+            butOpenReceiptDetails.BackColor = Color.WhiteSmoke;
+            butOpenReceiptDetails.FlatAppearance.BorderSize = 0;
+            butOpenReceiptDetails.FlatStyle = FlatStyle.Flat;
+            butOpenReceiptDetails.ForeColor = Color.Black;
+            butOpenReceiptDetails.Image = (Image)resources.GetObject("butOpenReceiptDetails.Image");
+            butOpenReceiptDetails.ImageAlign = ContentAlignment.MiddleLeft;
+            butOpenReceiptDetails.Location = new Point(854, 4);
+            butOpenReceiptDetails.Name = "butOpenReceiptDetails";
+            butOpenReceiptDetails.Padding = new Padding(5, 0, 0, 0);
+            butOpenReceiptDetails.Size = new Size(160, 24);
+            butOpenReceiptDetails.TabIndex = 2;
+            butOpenReceiptDetails.Text = "Open Receipt Info";
+            butOpenReceiptDetails.UseVisualStyleBackColor = false;
+            butOpenReceiptDetails.Click += butOpenReceiptDetails_Click;
+            // 
+            // butOpenInstructions
+            // 
+            butOpenInstructions.Anchor = AnchorStyles.Right;
+            butOpenInstructions.BackColor = Color.WhiteSmoke;
+            butOpenInstructions.FlatAppearance.BorderSize = 0;
+            butOpenInstructions.FlatStyle = FlatStyle.Flat;
+            butOpenInstructions.ForeColor = Color.Black;
+            butOpenInstructions.Image = (Image)resources.GetObject("butOpenInstructions.Image");
+            butOpenInstructions.ImageAlign = ContentAlignment.MiddleLeft;
+            butOpenInstructions.Location = new Point(689, 4);
+            butOpenInstructions.Name = "butOpenInstructions";
+            butOpenInstructions.Padding = new Padding(10, 0, 0, 0);
+            butOpenInstructions.Size = new Size(160, 24);
+            butOpenInstructions.TabIndex = 1;
+            butOpenInstructions.Text = "Open Instructions";
+            butOpenInstructions.UseVisualStyleBackColor = false;
+            butOpenInstructions.Click += butOpenInstructions_Click;
+            // 
+            // labStatus
+            // 
+            labStatus.AutoSize = true;
+            labStatus.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            labStatus.Location = new Point(10, 7);
+            labStatus.Name = "labStatus";
+            labStatus.Size = new Size(0, 17);
+            labStatus.TabIndex = 0;
             // 
             // panel4
             // 
@@ -421,6 +552,13 @@
             butNew.UseVisualStyleBackColor = false;
             butNew.Click += butNew_Click;
             // 
+            // CopyEnteredBSPCodetoolStripMenuItem
+            // 
+            CopyEnteredBSPCodetoolStripMenuItem.Name = "CopyEnteredBSPCodetoolStripMenuItem";
+            CopyEnteredBSPCodetoolStripMenuItem.Size = new Size(199, 22);
+            CopyEnteredBSPCodetoolStripMenuItem.Text = "Copy Entered BSP Code";
+            CopyEnteredBSPCodetoolStripMenuItem.Click += CopyEnteredBSPCodetoolStripMenuItem_Click;
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -446,6 +584,9 @@
             Text = "Grid Reconcile";
             panResults.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)dgvResults).EndInit();
+            menuDGV.ResumeLayout(false);
+            panel5.ResumeLayout(false);
+            panel5.PerformLayout();
             panel4.ResumeLayout(false);
             ResumeLayout(false);
             PerformLayout();
@@ -481,5 +622,18 @@
         private GRUI.GRButton butExport;
         private GRUI.GRButton butAbout;
         private Panel panel8;
+        private Label labStatus;
+        private GRUI.GRButton butOpenInstructions;
+        private GRUI.GRButton butOpenReceiptDetails;
+        private GRUI.FEMenu menuDGV;
+        private ToolStripMenuItem copyBSPCodeToolStripMenuItem;
+        private ToolStripMenuItem copyCustomerNameToolStripMenuItem;
+        private ToolStripMenuItem copyAmountToolStripMenuItem;
+        private ToolStripMenuItem copyBankNameToolStripMenuItem;
+        private ToolStripSeparator toolStripSeparator1;
+        private ToolStripMenuItem copyReceiptNumberToolStripMenuItem;
+        private ToolStripMenuItem copyEnteredAmountToolStripMenuItem;
+        private ToolStripMenuItem copyEnteredBankToolStripMenuItem;
+        private ToolStripMenuItem CopyEnteredBSPCodetoolStripMenuItem;
     }
 }
