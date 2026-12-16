@@ -2,8 +2,8 @@ using Grid_Reconcile.Models;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using System.ComponentModel;
-using System.Security.Policy;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Rebar;
+using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Grid_Reconcile
 {
@@ -241,7 +241,7 @@ namespace Grid_Reconcile
                             InstructionRow instruction = instrutionWithSameRefNo[instructionIndex];
                             int summaryIndex = summaryWithSameRefNo.FindIndex(summary =>
                                 instruction.Amount == summary.AccAmount &&
-                                areBanksMatch(instruction.DepositedBank, summary.AccName));
+                                areBanksMatch(instruction.DepositedBank, summary.AccName) && areDatesMatch(instruction.BankRealizedDate, summary.Narration));
 
                             if (summaryIndex < 0)
                             {
@@ -540,6 +540,11 @@ namespace Grid_Reconcile
                             error = "Bank is wrong";
                         }
 
+                        if (!areDatesMatch(instruction.BankRealizedDate, summary.Narration))
+                        {
+                            error = string.IsNullOrEmpty(error) ? "Date is wrong" : error + " and Date is wrong";
+                        }
+
                         ReconcileResults result = new ReconcileResults
                         {
                             SheetName = instruction.SheetName,
@@ -581,6 +586,11 @@ namespace Grid_Reconcile
                             else if (instruction.Amount == summary.AccAmount && !areBanksMatch(instruction.DepositedBank, summary.AccName))
                             {
                                 error += "Bank is wrong";
+                            }
+
+                            if (!areDatesMatch(instruction.BankRealizedDate, summary.Narration))
+                            {
+                                error += error == "Duplicated - " ? "Date is wrong" : " and Date is wrong";
                             }
 
                             ReconcileResults result = new ReconcileResults
@@ -646,6 +656,29 @@ namespace Grid_Reconcile
             return instrcuionBank == summaryBank;
         }
 
+        static readonly Regex NarrationDateRegex =
+    new Regex(@"\b(\d{4}\.\d{2}\.\d{2})\b", RegexOptions.Compiled);
+
+        static bool areDatesMatch(DateTime? bankRealizedDate, string narration)
+        {
+            if (bankRealizedDate == null || string.IsNullOrWhiteSpace(narration))
+                return false;
+
+            var m = NarrationDateRegex.Match(narration);
+            if (!m.Success)
+                return false;
+
+            if (!DateTime.TryParseExact(
+                    m.Groups[1].Value,
+                    "yyyy.MM.dd",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out DateTime narrationDate))
+                return false;
+
+            return bankRealizedDate.Value.Date == narrationDate.Date;
+        }
+
         private readonly BindingList<ReconcileResults> _results = new();
         private readonly BindingSource _resultsBindingSource = new();
 
@@ -666,6 +699,7 @@ namespace Grid_Reconcile
             nameof(ReconcileResults.RefNo),
             nameof(ReconcileResults.CustomerOrGlNarration),
             nameof(ReconcileResults.Amount),
+            nameof(ReconcileResults.BankRealizedDate),
             nameof(ReconcileResults.DepositedBank),
 
             nameof(ReconcileResults.SummeryRowNumber),
@@ -673,6 +707,7 @@ namespace Grid_Reconcile
             nameof(ReconcileResults.EnteredRefNo),
             nameof(ReconcileResults.EnteredAccName),
             nameof(ReconcileResults.EnteredAccAmount),
+            nameof(ReconcileResults.EnteredNarration),
 
             nameof(ReconcileResults.Error)
         };
