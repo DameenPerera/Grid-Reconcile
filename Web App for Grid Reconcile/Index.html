@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grid Reconcile</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <!-- ============ UPLOAD SCREEN ============ -->
+  <div id="uploadScreen" class="screen">
+    <div class="upload-container">
+      <h1 class="app-title">Grid Reconcile</h1>
+      <p class="app-subtitle">Compare receipt instructions with recorded receipt details</p>
+
+      <div class="upload-row">
+        <div class="upload-label">
+          <span class="step-num">1</span>
+          <span>Upload receipt instructions</span>
+        </div>
+        <button id="btnOpenInst" class="btn btn-teal">Open Excel File</button>
+        <span id="labInst" class="file-label">&nbsp;</span>
+      </div>
+
+      <div class="upload-row">
+        <div class="upload-label">
+          <span class="step-num">2</span>
+          <span>Upload receipt details</span>
+        </div>
+        <button id="btnOpenData" class="btn btn-teal">Open Excel File</button>
+        <span id="labData" class="file-label">&nbsp;</span>
+      </div>
+
+      <div class="upload-row start-row">
+        <div class="upload-label">
+          <span class="step-num">3</span>
+          <span>Start Reconciliation</span>
+        </div>
+        <button id="btnStart" class="btn btn-blue btn-large">Start</button>
+      </div>
+
+      <input type="file" id="fileInst" accept=".xlsx,.xlsm" hidden />
+      <input type="file" id="fileData" accept=".xlsx,.xlsm" hidden />
+    </div>
+  </div>
+
+  <!-- ============ RESULTS SCREEN ============ -->
+  <div id="resultsScreen" class="screen hidden">
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <button id="btnNew" class="tb-btn">New</button>
+      <span class="tb-sep"></span>
+      <button id="btnShowAll" class="tb-btn">All Columns</button>
+      <button id="btnShowDefault" class="tb-btn active">Default</button>
+      <span class="tb-sep"></span>
+      <button id="btnNoFilter" class="tb-btn active">All</button>
+      <button id="btnFilterErrors" class="tb-btn">Errors</button>
+      <span class="tb-sep"></span>
+      <button id="btnExport" class="tb-btn">Export</button>
+      <button id="btnAbout" class="tb-btn">About</button>
+    </div>
+
+    <!-- Grid -->
+    <div class="grid-wrapper">
+      <table id="resultsTable">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Status bar -->
+    <div class="status-bar">
+      <span id="labStatus"></span>
+      <div class="status-right">
+        <button id="btnOpenInstructions" class="tb-btn small">Open Instructions</button>
+        <button id="btnOpenReceiptDetails" class="tb-btn small">Open Receipt Info</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Context menu -->
+  <div id="contextMenu" class="context-menu hidden"></div>
+
+  <!-- About dialog -->
+  <div id="aboutDialog" class="modal hidden">
+    <div class="modal-content">
+      <h2>Grid Reconcile</h2>
+      <p>Version 1.1.1</p>
+      <p>Compares receipt instructions with recorded receipt details in Excel, highlights discrepancies, and exports reconciliation results.</p>
+      <p class="muted">© 2026 Dameen Rashmika Perera</p>
+      <button id="btnCloseAbout" class="btn btn-blue">Close</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
