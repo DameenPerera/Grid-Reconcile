@@ -1,5 +1,5 @@
 /* ============================================================
-   Grid Reconcile - Web Edition
+   Grid Reconcile - Web Edition (v1.1.1 + date matching)
    Port of the C# WinForms application logic
    ============================================================ */
 
@@ -32,26 +32,27 @@ class SummaryRow {
   }
 }
 
-/* ReconcileResults: property names + display headers (as in C#) */
+/* ReconcileResults columns: property names + display headers (as in C#)
+   Default visible columns now include BankRealizedDate and EnteredNarration. */
 const RESULT_COLUMNS = [
-  { prop: "SheetName",            header: "Sheet Name",               def: true  },
-  { prop: "RowNumber",            header: "Row Number",               def: true  },
-  { prop: "EmailDate",            header: "Email Date",               def: false },
-  { prop: "RefNo",                header: "Facility / BSP No",        def: true  },
-  { prop: "CustomerOrGlNarration",header: "Customer Name",            def: true  },
-  { prop: "Amount",               header: "Amount (RS)",              def: true  },
-  { prop: "PaymentMethod",        header: "Payment Method",           def: false },
-  { prop: "BankRealizedDate",     header: "Bank Realized Date",       def: false },
-  { prop: "DepositedBank",        header: "Deposited Bank",           def: true  },
-  { prop: "SummeryRowNumber",     header: "Receipt Details Row Number", def: true },
-  { prop: "EnteredBlockType",     header: "Receipted Block Type",     def: false },
-  { prop: "EnteredTxnNo",         header: "Receipt Number",           def: true  },
-  { prop: "EnteredRefNo",         header: "Receipted BSP No",         def: true  },
-  { prop: "EnteredAccName",       header: "Receipted Bank Name",      def: true  },
-  { prop: "EnteredAccAmount",     header: "Receipted Amount",         def: true  },
-  { prop: "EnteredNarration",     header: "Narration",                def: false },
-  { prop: "EnteredUserName",      header: "Entered User Name",        def: false },
-  { prop: "Error",                header: "Reconcile Result",         def: true  },
+  { prop: "SheetName",             header: "Sheet Name",                 def: true  },
+  { prop: "RowNumber",             header: "Row Number",                 def: true  },
+  { prop: "EmailDate",             header: "Email Date",                 def: false },
+  { prop: "RefNo",                 header: "Facility / BSP No",          def: true  },
+  { prop: "CustomerOrGlNarration", header: "Customer Name",              def: true  },
+  { prop: "Amount",                header: "Amount (RS)",                def: true  },
+  { prop: "PaymentMethod",         header: "Payment Method",             def: false },
+  { prop: "BankRealizedDate",      header: "Bank Realized Date",         def: true  },
+  { prop: "DepositedBank",         header: "Deposited Bank",             def: true  },
+  { prop: "SummeryRowNumber",      header: "Receipt Details Row Number", def: true  },
+  { prop: "EnteredBlockType",      header: "Receipted Block Type",       def: false },
+  { prop: "EnteredTxnNo",          header: "Receipt Number",             def: true  },
+  { prop: "EnteredRefNo",          header: "Receipted BSP No",           def: true  },
+  { prop: "EnteredAccName",        header: "Receipted Bank Name",        def: true  },
+  { prop: "EnteredAccAmount",      header: "Receipted Amount",           def: true  },
+  { prop: "EnteredNarration",      header: "Narration",                  def: true  },
+  { prop: "EnteredUserName",       header: "Entered User Name",          def: false },
+  { prop: "Error",                 header: "Reconcile Result",           def: true  },
 ];
 
 function makeResult(instruction, summary, error) {
@@ -131,17 +132,38 @@ function cellText(ws, r, c) {
   return (cell.w !== undefined ? cell.w : cell.v !== undefined ? String(cell.v) : "").toString().trim();
 }
 
-function cellRaw(ws, r, c) {
-  const cell = ws[XLSX.utils.encode_cell({ r, c })];
-  return cell ? cell.v : undefined;
-}
-
 function areBanksMatch(instructionBank, summaryBank) {
   if (!instructionBank || !summaryBank) return false;
   if (!instructionBank.trim() || !summaryBank.trim()) return false;
   const a = instructionBank.replace(/\s+/g, "").toLowerCase();
   const b = summaryBank.replace(/\s+/g, "").toLowerCase();
   return a === b;
+}
+
+/* Mirrors C# areDatesMatch:
+   Extracts a yyyy.MM.dd token from the narration and compares it to
+   the instruction's BankRealizedDate (date-only comparison). */
+const NARRATION_DATE_REGEX = /\b(\d{4}\.\d{2}\.\d{2})\b/;
+
+function areDatesMatch(bankRealizedDate, narration) {
+  if (!bankRealizedDate || !narration) return false;
+  if (!(bankRealizedDate instanceof Date)) return false;
+  if (isNaN(bankRealizedDate.getTime())) return false;
+
+  const m = NARRATION_DATE_REGEX.exec(narration);
+  if (!m) return false;
+
+  const parts = m[1].split(".");
+  const y = +parts[0], mo = +parts[1], d = +parts[2];
+  if (!y || !mo || !d) return false;
+  const narrationDate = new Date(y, mo - 1, d);
+  if (isNaN(narrationDate.getTime())) return false;
+
+  return (
+    bankRealizedDate.getFullYear() === narrationDate.getFullYear() &&
+    bankRealizedDate.getMonth() === narrationDate.getMonth() &&
+    bankRealizedDate.getDate() === narrationDate.getDate()
+  );
 }
 
 /* ---------- Readers ---------- */
@@ -164,7 +186,6 @@ async function readInstructions(file) {
 
     const range = XLSX.utils.decode_range(ws["!ref"]);
     const lastRow = range.e.r;
-    const lastCol = range.e.c;
 
     // File-format sanity check (mirrors C#)
     const checkFile = cellText(ws, 0, 0);
@@ -285,12 +306,14 @@ function reconcile(instructionRows, summaryRows) {
         continue;
       }
 
-      // Exact matches first
+      // Exact matches first — now requires Amount + Bank + Date
       let i = 0;
       while (i < insts.length) {
         const ins = insts[i];
         const sIdx = sums.findIndex(s =>
-          ins.Amount === s.AccAmount && areBanksMatch(ins.DepositedBank, s.AccName)
+          ins.Amount === s.AccAmount &&
+          areBanksMatch(ins.DepositedBank, s.AccName) &&
+          areDatesMatch(ins.BankRealizedDate, s.Narration)
         );
         if (sIdx < 0) { i++; continue; }
         results.push(makeResult(ins, sums[sIdx], ""));
@@ -333,9 +356,15 @@ function reconcile(instructionRows, summaryRows) {
         let err = "";
         const amountOk = ins.Amount === s.AccAmount;
         const bankOk = areBanksMatch(ins.DepositedBank, s.AccName);
+
         if (!amountOk && !bankOk) err = "Amount and Bank are wrong";
         else if (!amountOk && bankOk) err = "Amount is wrong";
         else if (amountOk && !bankOk) err = "Bank is wrong";
+
+        if (!areDatesMatch(ins.BankRealizedDate, s.Narration)) {
+          err = err === "" ? "Date is wrong" : err + " and Date is wrong";
+        }
+
         results.push(makeResult(ins, s, err));
         continue;
       }
@@ -344,9 +373,15 @@ function reconcile(instructionRows, summaryRows) {
         let err = "Duplicated - ";
         const amountOk = ins.Amount === s.AccAmount;
         const bankOk = areBanksMatch(ins.DepositedBank, s.AccName);
+
         if (!amountOk && !bankOk) err += "Amount and Bank are wrong";
         else if (!amountOk && bankOk) err += "Amount is wrong";
         else if (amountOk && !bankOk) err += "Bank is wrong";
+
+        if (!areDatesMatch(ins.BankRealizedDate, s.Narration)) {
+          err += (err === "Duplicated - ") ? "Date is wrong" : " and Date is wrong";
+        }
+
         results.push(makeResult(ins, s, err));
       }
     }
@@ -524,10 +559,8 @@ function updateStatus() {
 }
 
 function updateToolbarButtons() {
-  $("btnShowDefault").classList.toggle("active",
-    isDefaultColumnSet());
-  $("btnShowAll").classList.toggle("active",
-    !isDefaultColumnSet());
+  $("btnShowDefault").classList.toggle("active", isDefaultColumnSet());
+  $("btnShowAll").classList.toggle("active", !isDefaultColumnSet());
 
   $("btnNoFilter").classList.toggle("active", !state.filterOnlyErrors);
   $("btnFilterErrors").classList.toggle("active", state.filterOnlyErrors);
@@ -622,15 +655,15 @@ $("btnCloseAbout").addEventListener("click", () => $("aboutDialog").classList.ad
 /* ---------- Context menu (right-click on grid) ---------- */
 
 const CONTEXT_ITEMS = [
-  { key: "RefNo",               label: "Copy BSP Code" },
-  { key: "CustomerOrGlNarration", label: "Copy Customer Name" },
-  { key: "Amount",              label: "Copy Amount" },
-  { key: "DepositedBank",       label: "Copy Bank Name" },
+  { key: "RefNo",                label: "Copy BSP Code" },
+  { key: "CustomerOrGlNarration",label: "Copy Customer Name" },
+  { key: "Amount",               label: "Copy Amount" },
+  { key: "DepositedBank",        label: "Copy Bank Name" },
   { sep: true },
-  { key: "EnteredTxnNo",        label: "Copy Receipt Number" },
-  { key: "EnteredRefNo",        label: "Copy Entered BSP Code" },
-  { key: "EnteredAccAmount",    label: "Copy Entered Amount" },
-  { key: "EnteredAccName",      label: "Copy Entered Bank" },
+  { key: "EnteredTxnNo",         label: "Copy Receipt Number" },
+  { key: "EnteredRefNo",         label: "Copy Entered BSP Code" },
+  { key: "EnteredAccAmount",     label: "Copy Entered Amount" },
+  { key: "EnteredAccName",       label: "Copy Entered Bank" },
 ];
 
 resultsTable.addEventListener("contextmenu", e => {
@@ -708,10 +741,8 @@ $("btnExport").addEventListener("click", () => {
 
     // Build AOA (array of arrays)
     const aoa = [];
-    // Header
-    aoa.push(visibleCols.map(c => c.header));
+    aoa.push(visibleCols.map(c => c.header)); // Header
 
-    // Rows
     for (const row of state.filteredResults) {
       const line = [];
       for (const col of visibleCols) {
@@ -725,7 +756,7 @@ $("btnExport").addEventListener("click", () => {
 
     const ws = XLSX.utils.aoa_to_sheet(aoa);
 
-    // Set column widths (approximate auto-fit with min/max)
+    // Column widths (approximate auto-fit with min/max 10..50)
     const colWidths = visibleCols.map(col => {
       let maxLen = col.header.length;
       for (const row of state.filteredResults) {
@@ -739,10 +770,10 @@ $("btnExport").addEventListener("click", () => {
     });
     ws["!cols"] = colWidths;
 
-    // Freeze header row
-    ws["!freeze"] = { xSplit: 0, ySplit: 1 };
+    // Freeze header row + first column (equivalent to EPPlus FreezePanes(2, 1))
+    ws["!freeze"] = { xSplit: 1, ySplit: 1 };
 
-    // Auto-filter
+    // Auto-filter over header row
     const lastCol = XLSX.utils.encode_col(visibleCols.length - 1);
     const lastRow = state.filteredResults.length + 1;
     ws["!autofilter"] = { ref: `A1:${lastCol}${lastRow}` };
@@ -753,8 +784,6 @@ $("btnExport").addEventListener("click", () => {
     const filename = "ReconcileResults.xlsx";
     XLSX.writeFile(wb, filename);
 
-    // Ask to open (browser can't launch Excel; offer download confirmation)
-    // The file has already been downloaded by XLSX.writeFile.
     setTimeout(() => {
       const open = confirm(
         `Successfully Exported as "${filename}".\n\n` +
@@ -762,7 +791,6 @@ $("btnExport").addEventListener("click", () => {
         `Would you like to open it now?`
       );
       if (open) {
-        // Re-generate a blob URL and open in a new tab
         const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
         const blob = new Blob([out], {
           type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
