@@ -1,5 +1,5 @@
 /* ============================================================
-   Grid Reconcile - Web Edition (v1.1.1 + date matching)
+   Grid Reconcile - Web Edition (v1.2.1)
    Port of the C# WinForms application logic
    ============================================================ */
 
